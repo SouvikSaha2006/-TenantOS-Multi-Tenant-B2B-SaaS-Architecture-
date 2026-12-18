@@ -1,5 +1,6 @@
 import { resolveSubdomainFromRequest } from '../utils/subdomain.js';
 import { getTenantModel } from '../models/master/Tenant.model.js';
+import { getTenantConnection } from '../config/tenantDbManager.js';
 
 export const tenantResolver = async (req, res, next) => {
     try {
@@ -31,6 +32,7 @@ export const tenantResolver = async (req, res, next) => {
 
         req.tenant = tenant.toPublicConfig();
         req.tenantDbUri = tenant.dbUri;
+        req.tenantDb = await getTenantConnection(tenant.subdomain, tenant.dbUri);
 
         return next();
     } catch (error) {

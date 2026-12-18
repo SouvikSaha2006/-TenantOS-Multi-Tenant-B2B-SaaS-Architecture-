@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import app from './src/app.js';
 import { connectMasterDb, closeMasterDb } from './src/config/masterDb.js';
+import { closeAllTenantConnections } from './src/config/tenantDbManager.js';
 
 const PORT = process.env.PORT || 5000;
 
@@ -23,14 +24,16 @@ const startServer = async () => {
 
 const shutdown = async (signal) => {
     console.log(`\nReceived ${signal}. Shutting down gracefully...`);
-    if (server) {
-        server.close(async () => {
-            await closeMasterDb();
-            process.exit(0);
-        });
-    } else {
+    const cleanup = async () => {
+        await closeAllTenantConnections();
         await closeMasterDb();
         process.exit(0);
+    };
+
+    if (server) {
+        server.close(cleanup);
+    } else {
+        await cleanup();
     }
 };
 

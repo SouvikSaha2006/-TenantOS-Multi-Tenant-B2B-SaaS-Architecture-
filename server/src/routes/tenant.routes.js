@@ -1,17 +1,15 @@
 import { Router } from 'express';
-import {
-  getTenantConfig,
-  createOnboardTenantHandler,
-} from '../controllers/tenant.controller.js';
+import { tenantResolver } from '../middleware/tenantResolver.js';
 
-export const buildTenantRoutes = ({ TenantModel, tenantResolver }) => {
-  const router = Router();
+const router = Router();
 
-  // Public tenant onboarding endpoint
-  router.post('/onboard', createOnboardTenantHandler(TenantModel));
+// GET /api/tenant/context
+// Resolves the current tenant from the wildcard subdomain and returns public config
+router.get('/context', tenantResolver, (req, res) => {
+    res.status(200).json({
+        success: true,
+        data: req.tenant,
+    });
+});
 
-  // Subdomain-scoped white-label config endpoint
-  router.get('/config', tenantResolver, getTenantConfig);
-
-  return router;
-};
+export default router;

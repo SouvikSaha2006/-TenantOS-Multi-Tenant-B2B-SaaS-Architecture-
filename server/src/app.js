@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import tenantRoutes from './routes/tenant.routes.js';
 import authRoutes from './routes/auth.routes.js';
+import projectRoutes from './routes/project.routes.js';
 
 const app = express();
 
@@ -22,9 +23,10 @@ app.get('/api/health', (req, res) => {
     });
 });
 
-// Tenant & Auth routes
+// Tenant, Auth & Project routes
 app.use('/api/tenant', tenantRoutes);
 app.use('/api/auth', authRoutes);
+app.use('/api/projects', projectRoutes);
 
 // 404 handler
 app.use((req, res) => {

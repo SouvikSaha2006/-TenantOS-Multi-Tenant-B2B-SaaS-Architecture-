@@ -1,4 +1,4 @@
-# TenantOS Frontend (Client)
+# TenantOS Frontend
 
 React + Vite frontend for the multi-tenant B2B SaaS platform.
 

@@ -1,22 +1,44 @@
-export const getSubdomainFromHost = () => {
-  const host = window.location.hostname?.toLowerCase() || '';
-  const baseDomain = (import.meta.env.VITE_BASE_DOMAIN || 'localhost').toLowerCase();
-
-  if (!host || host === 'localhost' || host === '127.0.0.1') {
-    return localStorage.getItem('dev_tenant_subdomain') || null;
+/**
+ * Extracts the tenant subdomain from the current browser hostname.
+ * Handles localhost, IP addresses, empty hostnames, and www prefixes safely.
+ *
+ * @param {string} [hostname=window.location.hostname] - Hostname to parse.
+ * @returns {string|null} The tenant subdomain in lowercase, or null for the root domain.
+ */
+export const getSubdomain = (hostname = window.location.hostname) => {
+  if (!hostname || typeof hostname !== 'string') {
+    return null;
   }
 
-  const suffix = `.${baseDomain}`;
-  if (host.endsWith(suffix)) {
-    const candidate = host.slice(0, -suffix.length);
-    if (!candidate || candidate.includes('.')) return null;
-    return candidate;
+  const normalizedHost = hostname.trim().toLowerCase();
+
+  // Ignore local IPv4/IPv6 addresses and plain localhost
+  const isIpAddress = /^(\d{1,3}\.){3}\d{1,3}$/.test(normalizedHost) || normalizedHost.includes(':');
+  if (normalizedHost === 'localhost' || isIpAddress) {
+    return null;
   }
 
-  const parts = host.split('.');
-  if (parts.length >= 3) {
-    return parts[0];
+  // Handle local development subdomains like acme.localhost
+  if (normalizedHost.endsWith('.localhost')) {
+    const localSub = normalizedHost.replace('.localhost', '');
+    return localSub && localSub !== 'www' ? localSub : null;
   }
 
-  return null;
+  const parts = normalizedHost.split('.');
+  if (parts.length < 3) {
+    return null;
+  }
+
+  const candidate = parts[0];
+  return candidate === 'www' ? null : candidate;
+};
+
+/**
+ * Checks whether the user is currently on the main (non-tenant) domain.
+ *
+ * @param {string} [hostname=window.location.hostname] - Hostname to check.
+ * @returns {boolean} True if no tenant subdomain is present.
+ */
+export const isMainDomain = (hostname = window.location.hostname) => {
+  return getSubdomain(hostname) === null;
 };

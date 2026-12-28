@@ -1,31 +1,53 @@
 import mongoose from 'mongoose';
 
+const featureFlagsSchema = new mongoose.Schema(
+    {
+        betaDashboard: {
+            type: Boolean,
+            default: false,
+        },
+        billingAccess: {
+            type: Boolean,
+            default: false,
+        },
+    },
+    { _id: false }
+);
+
 const userSchema = new mongoose.Schema(
     {
         name: {
             type: String,
-            required: [true, 'User name is required'],
+            required: true,
             trim: true,
-            minlength: 2,
-            maxlength: 100,
         },
         email: {
             type: String,
-            required: [true, 'Email is required'],
+            required: true,
             unique: true,
             lowercase: true,
             trim: true,
-            index: true,
         },
         passwordHash: {
             type: String,
-            required: [true, 'Password hash is required'],
-            select: false,
+            required: true,
         },
+        // Stores system role slugs (owner/admin/manager/member/viewer) or custom role slugs
         role: {
             type: String,
-            enum: ['owner', 'admin', 'member', 'viewer'],
-            default: 'member',
+            required: true,
+            lowercase: true,
+            trim: true,
+            default: 'viewer',
+        },
+        roleRef: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: 'Role',
+            default: null,
+        },
+        featureFlags: {
+            type: featureFlagsSchema,
+            default: () => ({}),
         },
         status: {
             type: String,
@@ -36,17 +58,6 @@ const userSchema = new mongoose.Schema(
     { timestamps: true }
 );
 
-userSchema.methods.toSafeObject = function () {
-    return {
-        id: this._id,
-        name: this.name,
-        email: this.email,
-        role: this.role,
-        status: this.status,
-        createdAt: this.createdAt,
-    };
-};
-
 // Bind schema dynamically to the active tenant's isolated MongoDB connection
 export const getUserModel = (tenantDb) => {
     if (!tenantDb) {
@@ -54,5 +65,3 @@ export const getUserModel = (tenantDb) => {
     }
     return tenantDb.models.User || tenantDb.model('User', userSchema);
 };
-
-export default userSchema;

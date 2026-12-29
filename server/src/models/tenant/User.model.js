@@ -31,6 +31,7 @@ const userSchema = new mongoose.Schema(
         passwordHash: {
             type: String,
             required: true,
+            select: false,
         },
         // Stores system role slugs (owner/admin/manager/member/viewer) or custom role slugs
         role: {
@@ -57,6 +58,23 @@ const userSchema = new mongoose.Schema(
     },
     { timestamps: true }
 );
+
+userSchema.methods.toSafeObject = function () {
+    return {
+        id: this._id,
+        name: this.name,
+        email: this.email,
+        role: this.role,
+        roleRef: this.roleRef,
+        featureFlags: this.featureFlags || {
+            betaDashboard: false,
+            billingAccess: false,
+        },
+        status: this.status,
+        createdAt: this.createdAt,
+        updatedAt: this.updatedAt,
+    };
+};
 
 // Bind schema dynamically to the active tenant's isolated MongoDB connection
 export const getUserModel = (tenantDb) => {

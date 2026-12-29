@@ -1,5 +1,8 @@
 import bcrypt from 'bcryptjs';
 import { getUserModel } from '../models/tenant/User.model.js';
+import { getRoleModel } from '../models/tenant/Role.model.js';
+import { SYSTEM_ROLE_TEMPLATES, normalizeRoleSlug } from '../config/permissions.js';
+import { resolveUserAccess } from '../middleware/rbac.middleware.js';
 import { signTenantToken } from '../utils/jwt.js';
 
 export const register = async (req, res, next) => {
@@ -21,6 +24,7 @@ export const register = async (req, res, next) => {
         }
 
         const User = getUserModel(req.tenantDb);
+        const Role = getRoleModel(req.tenantDb);
         const normalizedEmail = email.trim().toLowerCase();
 
         const existing = await User.findOne({ email: normalizedEmail });
@@ -31,14 +35,27 @@ export const register = async (req, res, next) => {
             });
         }
 
+        const roleSlug = role ? normalizeRoleSlug(role) : 'manager';
+        const roleDoc = await Role.findOne({ slug: roleSlug }).lean();
+
+        if (!roleDoc && !SYSTEM_ROLE_TEMPLATES[roleSlug]) {
+            return res.status(400).json({
+                success: false,
+                message: `Invalid role '${role}'. No matching system or custom role exists in this tenant.`,
+            });
+        }
+
         const passwordHash = await bcrypt.hash(password, 10);
 
         const user = await User.create({
             name: name.trim(),
             email: normalizedEmail,
             passwordHash,
-            role: role || 'member',
+            role: roleSlug,
+            roleRef: roleDoc ? roleDoc._id : null,
         });
+
+        const access = await resolveUserAccess(req.tenantDb, user);
 
         const token = signTenantToken({
             userId: user._id,
@@ -51,7 +68,13 @@ export const register = async (req, res, next) => {
             success: true,
             data: {
                 token,
-                user: user.toSafeObject(),
+                user: {
+                    ...user.toSafeObject(),
+                    roleSlug: access.roleSlug,
+                    roleName: access.roleName,
+                    permissionMatrix: access.permissionMatrix,
+                    permissions: access.permissions,
+                },
                 tenant: {
                     id: req.tenant.id,
                     subdomain: req.tenant.subdomain,
@@ -101,6 +124,8 @@ export const login = async (req, res, next) => {
             });
         }
 
+        const access = await resolveUserAccess(req.tenantDb, user);
+
         const token = signTenantToken({
             userId: user._id,
             tenantId: req.tenant.id,
@@ -112,7 +137,13 @@ export const login = async (req, res, next) => {
             success: true,
             data: {
                 token,
-                user: user.toSafeObject(),
+                user: {
+                    ...user.toSafeObject(),
+                    roleSlug: access.roleSlug,
+                    roleName: access.roleName,
+                    permissionMatrix: access.permissionMatrix,
+                    permissions: access.permissions,
+                },
                 tenant: {
                     id: req.tenant.id,
                     subdomain: req.tenant.subdomain,

@@ -1,5 +1,6 @@
 import { verifyTenantToken } from '../utils/jwt.js';
 import { getUserModel } from '../models/tenant/User.model.js';
+import { resolveUserAccess } from './rbac.middleware.js';
 
 export const authenticate = async (req, res, next) => {
     try {
@@ -52,7 +53,16 @@ export const authenticate = async (req, res, next) => {
             });
         }
 
-        req.user = user.toSafeObject();
+        const access = await resolveUserAccess(req.tenantDb, user);
+
+        req.user = {
+            ...user.toSafeObject(),
+            roleSlug: access.roleSlug,
+            roleName: access.roleName,
+            permissionMatrix: access.permissionMatrix,
+            permissions: access.permissions,
+        };
+
         return next();
     } catch (error) {
         return next(error);

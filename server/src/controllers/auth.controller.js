@@ -2,14 +2,14 @@ import crypto from 'crypto';
 import { getUserModel } from '../models/tenant/User.model.js';
 
 // Helper: Hash password using Node's built-in crypto (zero extra dependencies)
-const hashPassword = (password) => {
+export const hashPassword = (password) => {
   const salt = crypto.randomBytes(16).toString('hex');
   const derivedKey = crypto.scryptSync(password, salt, 64).toString('hex');
   return `${salt}:${derivedKey}`;
 };
 
 // Helper: Verify password against stored salt:hash
-const verifyPassword = (password, storedHash) => {
+export const verifyPassword = (password, storedHash) => {
   const [salt, key] = storedHash.split(':');
   if (!salt || !key) return false;
   const keyBuffer = Buffer.from(key, 'hex');
@@ -163,6 +163,70 @@ export const loginUser = async (req, res, next) => {
           status: user.status,
         },
       },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// GET /api/auth/me
+export const getCurrentUser = async (req, res, next) => {
+  try {
+    if (!req.tenantDb || !req.user?.userId) {
+      return res.status(401).json({
+        success: false,
+        message: 'Unauthorized',
+      });
+    }
+
+    const User = getUserModel(req.tenantDb);
+    const user = await User.findById(req.user.userId).select('-passwordHash');
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found in this tenant workspace',
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: user,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// POST /api/auth/activate
+export const activateInvite = async (req, res, next) => {
+  try {
+    const { email, tempPassword, newPassword } = req.body;
+
+    if (!req.tenantDb || !email || !tempPassword || !newPassword) {
+      return res.status(400).json({
+        success: false,
+        message: 'email, tempPassword, and newPassword are required',
+      });
+    }
+
+    const User = getUserModel(req.tenantDb);
+    const user = await User.findOne({ email: email.trim().toLowerCase() });
+
+    if (!user || !verifyPassword(tempPassword, user.passwordHash)) {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid credentials',
+      });
+    }
+
+    user.passwordHash = hashPassword(newPassword);
+    user.status = 'active';
+    await user.save();
+
+    return res.status(200).json({
+      success: true,
+      message: 'Account activated',
     });
   } catch (error) {
     next(error);

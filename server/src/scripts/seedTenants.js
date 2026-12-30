@@ -3,6 +3,8 @@ import bcrypt from 'bcryptjs';
 import { connectMasterDb, closeMasterDb } from '../config/masterDb.js';
 import { getTenantModel } from '../models/master/Tenant.model.js';
 import { getTenantConnection, closeAllTenantConnections } from '../config/tenantDbManager.js';
+import { SYSTEM_ROLE_TEMPLATES, normalizeRoleSlug } from '../config/permissions.js';
+import { getRoleModel } from '../models/tenant/Role.model.js';
 import { getUserModel } from '../models/tenant/User.model.js';
 import { getProjectModel } from '../models/tenant/Project.model.js';
 
@@ -11,10 +13,30 @@ const DEFAULT_PASSWORD = 'password123';
 const tenantSeedData = {
     'company-a': {
         users: [
-            { name: 'Alice Owner', email: 'alice@companya.com', role: 'owner' },
-            { name: 'Aaron Admin', email: 'admin@companya.com', role: 'admin' },
-            { name: 'Maya Member', email: 'member@companya.com', role: 'member' },
-            { name: 'Bob Viewer', email: 'bob@companya.com', role: 'viewer' },
+            {
+                name: 'Alice Owner',
+                email: 'alice@companya.com',
+                role: 'owner',
+                featureFlags: { betaDashboard: true, billingAccess: true },
+            },
+            {
+                name: 'Aaron Admin',
+                email: 'admin@companya.com',
+                role: 'admin',
+                featureFlags: { betaDashboard: true, billingAccess: true },
+            },
+            {
+                name: 'Maya Member',
+                email: 'member@companya.com',
+                role: 'member',
+                featureFlags: { betaDashboard: true, billingAccess: false },
+            },
+            {
+                name: 'Bob Viewer',
+                email: 'bob@companya.com',
+                role: 'viewer',
+                featureFlags: { betaDashboard: false, billingAccess: false },
+            },
         ],
         projects: [
             {
@@ -31,9 +53,24 @@ const tenantSeedData = {
     },
     'company-b': {
         users: [
-            { name: 'Brian Owner', email: 'brian@companyb.com', role: 'owner' },
-            { name: 'Bella Admin', email: 'admin@companyb.com', role: 'admin' },
-            { name: 'Ben Viewer', email: 'viewer@companyb.com', role: 'viewer' },
+            {
+                name: 'Brian Owner',
+                email: 'brian@companyb.com',
+                role: 'owner',
+                featureFlags: { betaDashboard: true, billingAccess: true },
+            },
+            {
+                name: 'Bella Admin',
+                email: 'admin@companyb.com',
+                role: 'admin',
+                featureFlags: { betaDashboard: true, billingAccess: true },
+            },
+            {
+                name: 'Ben Viewer',
+                email: 'viewer@companyb.com',
+                role: 'viewer',
+                featureFlags: { betaDashboard: false, billingAccess: false },
+            },
         ],
         projects: [
             {
@@ -64,18 +101,41 @@ const seedTenants = async () => {
             }
 
             const tenantDb = await getTenantConnection(tenant.subdomain, tenant.dbUri);
+            const Role = getRoleModel(tenantDb);
             const User = getUserModel(tenantDb);
             const Project = getProjectModel(tenantDb);
+
+            const roleMap = {};
+            for (const [slug, template] of Object.entries(SYSTEM_ROLE_TEMPLATES)) {
+                const roleDoc = await Role.findOneAndUpdate(
+                    { slug },
+                    {
+                        $set: {
+                            name: template.name,
+                            description: template.description,
+                            permissions: template.permissions,
+                            isSystem: true,
+                        },
+                    },
+                    { upsert: true, new: true, runValidators: true }
+                );
+                roleMap[slug] = roleDoc;
+            }
 
             let ownerUser = null;
 
             for (const u of data.users) {
+                const normalizedSlug = normalizeRoleSlug(u.role);
+                const roleDoc = roleMap[normalizedSlug];
+
                 const user = await User.findOneAndUpdate(
                     { email: u.email },
                     {
                         $set: {
                             name: u.name,
                             role: u.role,
+                            roleRef: roleDoc ? roleDoc._id : null,
+                            featureFlags: u.featureFlags,
                             status: 'active',
                             passwordHash,
                         },
@@ -100,7 +160,7 @@ const seedTenants = async () => {
             }
 
             console.log(
-                `Seeded [${subdomain}] (${tenantDb.name}): ${data.users.length} users, ${data.projects.length} projects`
+                `Seeded [${subdomain}] (${tenantDb.name}): ${Object.keys(roleMap).length} roles, ${data.users.length} users, ${data.projects.length} projects`
             );
         }
 

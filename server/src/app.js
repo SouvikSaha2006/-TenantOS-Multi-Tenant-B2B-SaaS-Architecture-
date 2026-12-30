@@ -5,6 +5,7 @@ import morgan from 'morgan';
 import tenantRoutes from './routes/tenant.routes.js';
 import authRoutes from './routes/auth.routes.js';
 import projectRoutes from './routes/project.routes.js';
+import roleRoutes from './routes/role.routes.js';
 
 const app = express();
 
@@ -23,10 +24,11 @@ app.get('/api/health', (req, res) => {
     });
 });
 
-// Tenant, Auth & Project routes
+// Tenant, Auth, Project & Dynamic RBAC routes
 app.use('/api/tenant', tenantRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/projects', projectRoutes);
+app.use('/api/roles', roleRoutes);
 
 // 404 handler
 app.use((req, res) => {

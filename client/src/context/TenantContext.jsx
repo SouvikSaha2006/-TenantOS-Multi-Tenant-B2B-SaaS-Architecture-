@@ -1,59 +1,74 @@
-import { createContext, useContext, useEffect, useState } from 'react';
-import { getSubdomainFromHost } from '../utils/subdomain';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { getSubdomain, isMainDomain as checkIsMainDomain } from '../utils/subdomain';
+import { fetchTenantContext } from '../services/tenantService';
 
 const TenantContext = createContext(null);
 
-const MOCK_TENANTS = {
-  'company-a': {
-    name: 'Company A',
-    subdomain: 'company-a',
-    branding: {
-      primaryColor: '#2563eb',
-      secondaryColor: '#1e40af',
-      logoUrl: '',
-    },
-  },
-  'company-b': {
-    name: 'Company B',
-    subdomain: 'company-b',
-    branding: {
-      primaryColor: '#059669',
-      secondaryColor: '#047857',
-      logoUrl: '',
-    },
-  },
-};
+export function TenantProvider({ children }) {
+  const subdomain = useMemo(() => getSubdomain(), []);
+  const mainDomain = useMemo(() => checkIsMainDomain(), []);
 
-export const TenantProvider = ({ children }) => {
   const [tenant, setTenant] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!mainDomain);
   const [error, setError] = useState(null);
+  const [errorCode, setErrorCode] = useState(null);
+
+  const loadTenant = useCallback(async () => {
+    if (mainDomain || !subdomain) {
+      setTenant(null);
+      setError(null);
+      setErrorCode(null);
+      setLoading(false);
+      return null;
+    }
+
+    setLoading(true);
+    setError(null);
+    setErrorCode(null);
+
+    try {
+      const data = await fetchTenantContext(subdomain);
+      setTenant(data);
+      return data;
+    } catch (err) {
+      setTenant(null);
+      if (err?.isNetworkError || err?.status === 0) {
+        setErrorCode(0);
+        setError(err.message || 'Backend API is unreachable.');
+      } else {
+        setErrorCode(err?.status || 500);
+        setError(err?.message || 'Unable to load tenant workspace.');
+      }
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  }, [mainDomain, subdomain]);
 
   useEffect(() => {
-    const subdomain = getSubdomainFromHost();
+    loadTenant();
+  }, [loadTenant]);
 
-    if (!subdomain) {
-      setError('Subdomain missing. Visit e.g. http://company-a.localhost:5173');
-      setLoading(false);
-      return;
-    }
-
-    const foundTenant = MOCK_TENANTS[subdomain];
-    if (!foundTenant) {
-      setError(`Tenant "${subdomain}" not found.`);
-      setLoading(false);
-      return;
-    }
-
-    setTenant(foundTenant);
-    setLoading(false);
-  }, []);
-
-  return (
-    <TenantContext.Provider value={{ tenant, loading, error }}>
-      {children}
-    </TenantContext.Provider>
+  const value = useMemo(
+    () => ({
+      tenant,
+      subdomain,
+      isMainDomain: mainDomain,
+      loading,
+      error,
+      errorCode,
+      refreshTenant: loadTenant,
+    }),
+    [tenant, subdomain, mainDomain, loading, error, errorCode, loadTenant]
   );
-};
 
-export const useTenant = () => useContext(TenantContext);
+  return <TenantContext.Provider value={value}>{children}</TenantContext.Provider>;
+}
+
+export function useTenant() {
+  const ctx = useContext(TenantContext);
+  if (!ctx) {
+    throw new Error('useTenant must be used inside a TenantProvider.');
+  }
+  return ctx;
+}

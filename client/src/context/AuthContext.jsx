@@ -1,60 +1,133 @@
-import { createContext, useContext, useState } from 'react';
-import { getPermissionsForRole } from '../utils/permissions';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { useTenant } from './TenantContext';
+import { clearStoredToken, getStoredToken, setStoredToken } from '../services/api';
+import { loginRequest, meRequest, registerRequest } from '../services/authService';
+import { decodeJwtPayload } from '../utils/jwt';
+import { roleHasPermission } from '../utils/permissions';
 
 const AuthContext = createContext(null);
 
-const STORAGE_KEY = 'tenantos_auth_user';
+export function AuthProvider({ children }) {
+  const { subdomain, isMainDomain } = useTenant();
 
-const loadInitialUser = () => {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    return saved ? JSON.parse(saved) : null;
-  } catch {
-    return null;
-  }
-};
+  const [token, setToken] = useState(() => (isMainDomain ? null : getStoredToken(subdomain)));
+  const [user, setUser] = useState(null);
+  const [authLoading, setAuthLoading] = useState(() => !isMainDomain && Boolean(getStoredToken(subdomain)));
 
-export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(loadInitialUser);
+  const tokenPayload = useMemo(() => decodeJwtPayload(token), [token]);
 
-  // Standalone login (backend JWT ready hone par apiFetch se replace karein)
-  const login = ({ email, role = 'Admin' }) => {
-    const authUser = {
-      name: email.split('@')[0] || 'Tenant User',
-      email,
-      role,
-      permissions: getPermissionsForRole(role),
-    };
-    setUser(authUser);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(authUser));
-  };
-
-  const logout = () => {
+  const clearSession = useCallback(() => {
+    clearStoredToken(subdomain);
+    setToken(null);
     setUser(null);
-    localStorage.removeItem(STORAGE_KEY);
-  };
+  }, [subdomain]);
 
-  const switchRole = (newRole) => {
-    if (!user) return;
-    const updated = {
-      ...user,
-      role: newRole,
-      permissions: getPermissionsForRole(newRole),
+  // Verify any persisted subdomain-scoped JWT against live GET /api/auth/me on mount
+  useEffect(() => {
+    let active = true;
+
+    async function verifySession() {
+      if (isMainDomain || !subdomain) {
+        setAuthLoading(false);
+        return;
+      }
+
+      const savedToken = getStoredToken(subdomain);
+      if (!savedToken) {
+        setUser(null);
+        setToken(null);
+        setAuthLoading(false);
+        return;
+      }
+
+      setAuthLoading(true);
+      try {
+        const data = await meRequest(savedToken);
+        if (!active) return;
+        if (data?.user) {
+          setToken(savedToken);
+          setUser(data.user);
+        } else {
+          clearSession();
+        }
+      } catch {
+        if (!active) return;
+        // Token invalid, expired, or belongs to another tenant (403)
+        clearSession();
+      } finally {
+        if (active) setAuthLoading(false);
+      }
+    }
+
+    verifySession();
+    return () => {
+      active = false;
     };
-    setUser(updated);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-  };
+  }, [isMainDomain, subdomain, clearSession]);
 
-  const hasPermission = (permission) => {
-    if (!permission) return true;
-    return user?.permissions?.includes(permission) ?? false;
-  };
-
-  return (
-    <AuthContext.Provider value={{ user, isAuthenticated: !!user, login, logout, switchRole, hasPermission }}>
-      {children}
-    </AuthContext.Provider>
+  const login = useCallback(
+    async ({ email, password }) => {
+      const data = await loginRequest({ email, password });
+      if (!data?.token || !data?.user) {
+        throw new Error('Malformed login response from server.');
+      }
+      setStoredToken(data.token, subdomain);
+      setToken(data.token);
+      setUser(data.user);
+      return data;
+    },
+    [subdomain]
   );
-};
 
-export const useAuth = () => useContext(AuthContext);
+  const register = useCallback(
+    async ({ name, email, password, role }) => {
+      const data = await registerRequest({ name, email, password, role });
+      if (!data?.token || !data?.user) {
+        throw new Error('Malformed registration response from server.');
+      }
+      setStoredToken(data.token, subdomain);
+      setToken(data.token);
+      setUser(data.user);
+      return data;
+    },
+    [subdomain]
+  );
+
+  const logout = useCallback(() => {
+    clearSession();
+  }, [clearSession]);
+
+  const hasPermission = useCallback(
+    (permission) => {
+      if (!permission) return true;
+      if (!user) return false;
+      return roleHasPermission(user.role, permission);
+    },
+    [user]
+  );
+
+  const value = useMemo(
+    () => ({
+      user,
+      token,
+      tokenPayload,
+      authLoading,
+      isAuthenticated: Boolean(user && token),
+      login,
+      register,
+      logout,
+      hasPermission,
+    }),
+    [user, token, tokenPayload, authLoading, login, register, logout, hasPermission]
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext);
+  if (!ctx) {
+    throw new Error('useAuth must be used inside an AuthProvider.');
+  }
+  return ctx;
+}

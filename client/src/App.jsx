@@ -1,68 +1,117 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import React from 'react';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { TenantProvider, useTenant } from './context/TenantContext';
 import { AuthProvider } from './context/AuthContext';
+import { ThemeWrapper } from './components/ThemeWrapper';
+import { ToastProvider } from './components/Toast';
+import { Loader } from './components/Loader';
+import { ProtectedRoute } from './components/ProtectedRoute';
+import { DashboardLayout } from './layouts/DashboardLayout';
 import { PERMISSIONS } from './utils/permissions';
-import ThemeWrapper from './components/ThemeWrapper';
-import Loader from './components/Loader';
-import ProtectedRoute from './components/ProtectedRoute';
-import DashboardLayout from './layouts/DashboardLayout';
-import Login from './pages/Login';
-import TenantNotFound from './pages/TenantNotFound';
-import Dashboard from './pages/Dashboard';
-import RoleManagement from './pages/RoleManagement';
-import Billing from './pages/Billing';
 
-function AppRoutes() {
-  const { loading, error } = useTenant();
+import { WorkspaceHub } from './pages/WorkspaceHub';
+import { TenantNotFound } from './pages/TenantNotFound';
+import { Login } from './pages/Login';
+import { Dashboard } from './pages/Dashboard';
+import { Projects } from './pages/Projects';
+import { SecurityLab } from './pages/SecurityLab';
+import { RoleManagement } from './pages/RoleManagement';
+import { Billing } from './pages/Billing';
+import { Settings } from './pages/Settings';
 
-  if (loading) return <Loader />;
-  if (error) return <TenantNotFound message={error} />;
+function TenantRouter() {
+  const { isMainDomain, tenant, subdomain, loading, error, errorCode, refreshTenant } = useTenant();
+
+  if (isMainDomain) {
+    return (
+      <Routes>
+        <Route path="/" element={<WorkspaceHub />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    );
+  }
+
+  if (loading) {
+    return (
+      <Loader
+        fullPage
+        label={`Resolving workspace "${subdomain}"...`}
+        endpoint="GET /api/tenant/context"
+      />
+    );
+  }
+
+  if (error || !tenant) {
+    return (
+      <TenantNotFound
+        subdomain={subdomain}
+        error={error}
+        errorCode={errorCode}
+        onRetry={refreshTenant}
+      />
+    );
+  }
 
   return (
-    <ThemeWrapper>
-      <Routes>
-        <Route path="/login" element={<Login />} />
+    <Routes>
+      <Route path="/login" element={<Login />} />
 
+      <Route
+        element={
+          <ProtectedRoute>
+            <DashboardLayout />
+          </ProtectedRoute>
+        }
+      >
+        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/projects" element={<Projects />} />
+        <Route path="/security-lab" element={<SecurityLab />} />
         <Route
+          path="/roles"
           element={
-            <ProtectedRoute>
-              <DashboardLayout />
+            <ProtectedRoute permission={PERMISSIONS.MANAGE_ROLES}>
+              <RoleManagement />
             </ProtectedRoute>
           }
-        >
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route
-            path="/roles"
-            element={
-              <ProtectedRoute permission={PERMISSIONS.MANAGE_ROLES}>
-                <RoleManagement />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/billing"
-            element={
-              <ProtectedRoute permission={PERMISSIONS.EDIT_BILLING}>
-                <Billing />
-              </ProtectedRoute>
-            }
-          />
-        </Route>
+        />
+        <Route
+          path="/billing"
+          element={
+            <ProtectedRoute permission={PERMISSIONS.EDIT_BILLING}>
+              <Billing />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/settings"
+          element={
+            <ProtectedRoute permission={PERMISSIONS.MANAGE_ROLES}>
+              <Settings />
+            </ProtectedRoute>
+          }
+        />
+      </Route>
 
-        <Route path="*" element={<Navigate to="/login" replace />} />
-      </Routes>
-    </ThemeWrapper>
+      <Route path="/" element={<Navigate to="/dashboard" replace />} />
+      <Route path="*" element={<Navigate to="/dashboard" replace />} />
+    </Routes>
   );
 }
 
-export default function App() {
+export function App() {
   return (
-    <TenantProvider>
-      <AuthProvider>
-        <BrowserRouter>
-          <AppRoutes />
-        </BrowserRouter>
-      </AuthProvider>
-    </TenantProvider>
+    <BrowserRouter>
+      <TenantProvider>
+        <AuthProvider>
+          <ThemeWrapper>
+            <ToastProvider>
+              <TenantRouter />
+            </ToastProvider>
+          </ThemeWrapper>
+        </AuthProvider>
+      </TenantProvider>
+    </BrowserRouter>
   );
 }
+
+export default App;

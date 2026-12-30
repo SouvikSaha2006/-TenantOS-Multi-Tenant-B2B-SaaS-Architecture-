@@ -156,3 +156,41 @@ export async function apiFetch(path, options = {}) {
 
   return data;
 }
+/**
+ * Extracts a clean, user-friendly error message from an ApiError or generic Error.
+ * Used across feature pages (Login, Projects, RoleManagement) for Toast notifications.
+ *
+ * @param {ApiError|Error|Object} error - The caught error.
+ * @param {string} [fallback='Something went wrong. Please try again.'] - Default message.
+ * @returns {string} Readable error message for the UI.
+ */
+export function getApiErrorMessage(
+  error,
+  fallback = 'Something went wrong. Please try again.'
+) {
+  if (!error) return fallback;
+
+  if (error.isNetworkError) {
+    return 'Unable to reach the server. Please check your connection.';
+  }
+
+  if (error.data?.message || error.data?.error) {
+    return error.data.message || error.data.error;
+  }
+
+  if (Array.isArray(error.data?.errors) && error.data.errors.length > 0) {
+    return error.data.errors[0].message || fallback;
+  }
+
+  return error.message || fallback;
+}
+
+/**
+ * Checks whether an API error represents an unauthorized or expired JWT session.
+ *
+ * @param {ApiError|Error|Object} error - The caught API error.
+ * @returns {boolean} True if HTTP status is 401.
+ */
+export function isUnauthorizedError(error) {
+  return error?.status === 401;
+}

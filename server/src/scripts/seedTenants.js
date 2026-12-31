@@ -11,76 +11,81 @@ import { getProjectModel } from '../models/tenant/Project.model.js';
 const DEFAULT_PASSWORD = 'password123';
 
 const tenantSeedData = {
-    'company-a': {
+    crestline: {
         users: [
             {
-                name: 'Alice Owner',
-                email: 'alice@companya.com',
+                name: 'Souvik',
+                email: 'souvik@crestline.io',
                 role: 'owner',
                 featureFlags: { betaDashboard: true, billingAccess: true },
             },
             {
-                name: 'Aaron Admin',
-                email: 'admin@companya.com',
+                name: 'Syentika',
+                email: 'syentika@crestline.io',
                 role: 'admin',
                 featureFlags: { betaDashboard: true, billingAccess: true },
             },
             {
-                name: 'Maya Member',
-                email: 'member@companya.com',
+                name: 'Divya',
+                email: 'divya@crestline.io',
                 role: 'member',
                 featureFlags: { betaDashboard: true, billingAccess: false },
             },
             {
-                name: 'Bob Viewer',
-                email: 'bob@companya.com',
+                name: 'Guest Viewer',
+                email: 'viewer@crestline.io',
                 role: 'viewer',
                 featureFlags: { betaDashboard: false, billingAccess: false },
             },
         ],
         projects: [
             {
-                name: 'Alpha Cloud Migration',
-                description: 'Company A enterprise infrastructure rollout',
+                name: 'Zero-Trust Edge Rollout',
+                description: 'Crestline Cloud regional API gateway and WAF deployment',
                 status: 'active',
             },
             {
-                name: 'A-Series Billing Portal',
-                description: 'Internal invoice tracking for Company A',
+                name: 'Metered Invoice Portal',
+                description: 'Automated usage billing reconciliation for Crestline Cloud customers',
                 status: 'completed',
+            },
+            {
+                name: 'SOC2 Audit Readiness',
+                description: 'Tenant data segregation verification and access control logs',
+                status: 'active',
             },
         ],
     },
-    'company-b': {
+    verdant: {
         users: [
             {
-                name: 'Brian Owner',
-                email: 'brian@companyb.com',
+                name: 'Syentika',
+                email: 'syentika@verdantlabs.io',
                 role: 'owner',
                 featureFlags: { betaDashboard: true, billingAccess: true },
             },
             {
-                name: 'Bella Admin',
-                email: 'admin@companyb.com',
+                name: 'Divya',
+                email: 'divya@verdantlabs.io',
                 role: 'admin',
                 featureFlags: { betaDashboard: true, billingAccess: true },
             },
             {
-                name: 'Ben Viewer',
-                email: 'viewer@companyb.com',
+                name: 'Souvik',
+                email: 'souvik@verdantlabs.io',
                 role: 'viewer',
                 featureFlags: { betaDashboard: false, billingAccess: false },
             },
         ],
         projects: [
             {
-                name: 'Beta Analytics Engine',
-                description: 'Company B real-time telemetry pipeline',
+                name: 'Real-Time Telemetry Pipeline',
+                description: 'Verdant Labs streaming metrics collector and SLA alerting',
                 status: 'active',
             },
             {
-                name: 'B-Labs Mobile App',
-                description: 'Customer portal redesign for Company B',
+                name: 'Partner Portal Redesign',
+                description: 'White-labeled mobile and web console for Verdant Labs partners',
                 status: 'active',
             },
         ],

@@ -4,14 +4,14 @@ import { getTenantModel } from '../models/master/Tenant.model.js';
 
 const DEMO_TENANTS = [
     {
-        name: 'Company A',
-        subdomain: 'company-a',
-        dbUri: 'mongodb://127.0.0.1:27017/tenantos_company_a',
+        name: 'Crestline Cloud',
+        subdomain: 'crestline',
+        dbUri: 'mongodb://127.0.0.1:27017/tenantos_crestline',
         status: 'active',
         branding: {
             primaryColor: '#2563EB',
             secondaryColor: '#1E293B',
-            logoUrl: 'https://placehold.co/180x48/2563EB/FFFFFF?text=Company+A',
+            logoUrl: 'https://placehold.co/180x48/2563EB/FFFFFF?text=Crestline+Cloud',
             faviconUrl: '',
         },
         billing: {
@@ -19,14 +19,14 @@ const DEMO_TENANTS = [
         },
     },
     {
-        name: 'Company B',
-        subdomain: 'company-b',
-        dbUri: 'mongodb://127.0.0.1:27017/tenantos_company_b',
+        name: 'Verdant Labs',
+        subdomain: 'verdant',
+        dbUri: 'mongodb://127.0.0.1:27017/tenantos_verdant',
         status: 'active',
         branding: {
             primaryColor: '#10B981',
             secondaryColor: '#064E3B',
-            logoUrl: 'https://placehold.co/180x48/10B981/FFFFFF?text=Company+B',
+            logoUrl: 'https://placehold.co/180x48/10B981/FFFFFF?text=Verdant+Labs',
             faviconUrl: '',
         },
         billing: {

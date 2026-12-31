@@ -102,7 +102,7 @@ export const DEMO_WORKSPACES = [
     plan: 'Pro',
     primaryColor: '#2563EB',
     secondaryColor: '#1E293B',
-    tagline: 'Enterprise cloud infrastructure & FinOps rollout',
+    tagline: 'Enterprise Blue white-label cloud infrastructure workspace with isolated MongoDB pooling.',
   },
   {
     name: 'Verdant Labs',
@@ -111,7 +111,7 @@ export const DEMO_WORKSPACES = [
     plan: 'Enterprise',
     primaryColor: '#10B981',
     secondaryColor: '#064E3B',
-    tagline: 'Real-time telemetry & partner portal workspace',
+    tagline: 'Emerald Green white-label telemetry & partner labs workspace on the exact same React bundle.',
   },
 ];
 

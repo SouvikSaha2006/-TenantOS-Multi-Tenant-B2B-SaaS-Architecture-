@@ -106,7 +106,7 @@ const BrandSub = styled.div`
   color: #94a3b8;
 `;
 
-const HealthPill = styled.div`
+const HealthPill = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -125,6 +125,15 @@ const HealthPill = styled.div`
           : 'rgba(148, 163, 184, 0.3)'};
   color: ${({ $status }) =>
     $status === 'online' ? '#6ee7b7' : $status === 'offline' ? '#fca5a5' : '#cbd5e1'};
+  cursor: ${({ $status }) => ($status === 'offline' ? 'pointer' : 'default')};
+  transition: border-color 0.15s ease, transform 0.15s ease;
+
+  &:hover {
+    ${({ $status }) =>
+      $status === 'offline'
+        ? 'border-color: rgba(248, 113, 113, 0.8); transform: translateY(-1px);'
+        : ''}
+  }
 `;
 
 const StatusDot = styled.span`
@@ -439,12 +448,31 @@ export function WorkspaceHub() {
   const [health, setHealth] = useState({ status: 'checking', latencyMs: null });
   const [customSubdomain, setCustomSubdomain] = useState('unknown-corp');
 
+  const checkHealth = () => {
+    setHealth({ status: 'checking', latencyMs: null });
+    fetchHealth()
+      .then((res) => {
+        if (res && (res.status === 'ok' || res.success === true)) {
+          setHealth({ status: 'online', latencyMs: res.latencyMs });
+        } else {
+          setHealth({ status: 'offline', latencyMs: null });
+        }
+      })
+      .catch(() => {
+        setHealth({ status: 'offline', latencyMs: null });
+      });
+  };
+
   useEffect(() => {
     let active = true;
     fetchHealth()
       .then((res) => {
         if (!active) return;
-        setHealth({ status: 'online', latencyMs: res.latencyMs });
+        if (res && (res.status === 'ok' || res.success === true)) {
+          setHealth({ status: 'online', latencyMs: res.latencyMs });
+        } else {
+          setHealth({ status: 'offline', latencyMs: null });
+        }
       })
       .catch(() => {
         if (!active) return;
@@ -476,12 +504,21 @@ export function WorkspaceHub() {
             </div>
           </Brand>
 
-          <HealthPill $status={health.status}>
+          <HealthPill
+            type="button"
+            $status={health.status}
+            onClick={health.status === 'offline' ? checkHealth : undefined}
+            title={
+              health.status === 'offline'
+                ? 'Click to retry GET /api/health'
+                : 'Backend API health status'
+            }
+          >
             <StatusDot $status={health.status} />
             {health.status === 'online'
               ? `GET /api/health · 200 OK · ${health.latencyMs}ms`
               : health.status === 'offline'
-                ? 'Backend API Offline (:5000)'
+                ? 'Backend API Offline (:5000) — Retry'
                 : 'Checking /api/health...'}
           </HealthPill>
         </Nav>

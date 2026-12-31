@@ -96,34 +96,36 @@ export function getRoleBadgeTone(role) {
  */
 export const DEMO_WORKSPACES = [
   {
-    name: 'Company A',
-    subdomain: 'company-a',
-    dbName: 'tenantos_company_a',
+    name: 'Crestline Cloud',
+    subdomain: 'crestline',
+    dbName: 'tenantos_crestline',
+    plan: 'Pro',
     primaryColor: '#2563EB',
     secondaryColor: '#1E293B',
-    tagline: 'Enterprise Blue white-label tenant workspace with isolated MongoDB cluster database.',
+    tagline: 'Enterprise cloud infrastructure & FinOps rollout',
   },
   {
-    name: 'Company B',
-    subdomain: 'company-b',
-    dbName: 'tenantos_company_b',
+    name: 'Verdant Labs',
+    subdomain: 'verdant',
+    dbName: 'tenantos_verdant',
+    plan: 'Enterprise',
     primaryColor: '#10B981',
     secondaryColor: '#064E3B',
-    tagline: 'Emerald Green white-label tenant workspace running from the exact same React bundle.',
+    tagline: 'Real-time telemetry & partner portal workspace',
   },
 ];
 
 export const DEMO_ACCOUNTS = {
-  'company-a': [
-    { name: 'Alice Owner', email: 'alice@companya.com', role: 'owner', password: 'password123' },
-    { name: 'Admin User', email: 'admin@companya.com', role: 'admin', password: 'password123' },
-    { name: 'Team Member', email: 'member@companya.com', role: 'member', password: 'password123' },
-    { name: 'Bob Viewer', email: 'bob@companya.com', role: 'viewer', password: 'password123' },
+  crestline: [
+    { name: 'Souvik', email: 'souvik@crestline.io', role: 'owner', password: 'password123' },
+    { name: 'Syentika', email: 'syentika@crestline.io', role: 'admin', password: 'password123' },
+    { name: 'Divya', email: 'divya@crestline.io', role: 'member', password: 'password123' },
+    { name: 'Guest Viewer', email: 'viewer@crestline.io', role: 'viewer', password: 'password123' },
   ],
-  'company-b': [
-    { name: 'Brian Owner', email: 'brian@companyb.com', role: 'owner', password: 'password123' },
-    { name: 'Admin User', email: 'admin@companyb.com', role: 'admin', password: 'password123' },
-    { name: 'Viewer User', email: 'viewer@companyb.com', role: 'viewer', password: 'password123' },
+  verdant: [
+    { name: 'Syentika', email: 'syentika@verdantlabs.io', role: 'owner', password: 'password123' },
+    { name: 'Divya', email: 'divya@verdantlabs.io', role: 'admin', password: 'password123' },
+    { name: 'Souvik', email: 'souvik@verdantlabs.io', role: 'viewer', password: 'password123' },
   ],
 };
 

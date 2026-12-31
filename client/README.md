@@ -20,22 +20,22 @@ npm run dev
 ## Demo URLs
 
 - **Control Plane Hub:** http://localhost:5173
-- **Company A (Blue `#2563EB` / `tenantos_company_a`):** http://company-a.localhost:5173
-- **Company B (Emerald `#10B981` / `tenantos_company_b`):** http://company-b.localhost:5173
+- **Crestline Cloud (Blue `#2563EB` / `tenantos_crestline`):** http://crestline.localhost:5173
+- **Verdant Labs (Emerald `#10B981` / `tenantos_verdant`):** http://verdant.localhost:5173
 - **404 Unknown Tenant Test:** http://unknown-corp.localhost:5173
 
 ## Seeded Accounts (Password: `password123`)
 
-**Company A (`company-a`):**
-- `alice@companya.com` (`owner`)
-- `admin@companya.com` (`admin`)
-- `member@companya.com` (`member`)
-- `bob@companya.com` (`viewer`)
+**Crestline Cloud (`crestline`):**
+- `souvik@crestline.io` (`owner`)
+- `syentika@crestline.io` (`admin`)
+- `divya@crestline.io` (`member`)
+- `viewer@crestline.io` (`viewer`)
 
-**Company B (`company-b`):**
-- `brian@companyb.com` (`owner`)
-- `admin@companyb.com` (`admin`)
-- `viewer@companyb.com` (`viewer`)
+**Verdant Labs (`verdant`):**
+- `syentika@verdantlabs.io` (`owner`)
+- `divya@verdantlabs.io` (`admin`)
+- `souvik@verdantlabs.io` (`viewer`)
 
 ## Production Build
 

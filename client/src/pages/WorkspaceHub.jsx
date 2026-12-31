@@ -503,7 +503,7 @@ export function WorkspaceHub() {
 
         <CardsGrid>
           {DEMO_WORKSPACES.map((ws) => {
-            const linkColor = ws.subdomain === 'company-a' ? '#60a5fa' : '#34d399';
+            const linkColor = ws.subdomain === 'crestline' ? '#60a5fa' : '#34d399';
             return (
               <WorkspaceCard
                 key={ws.subdomain}
@@ -527,6 +527,10 @@ export function WorkspaceHub() {
                   <MetaLine>
                     <span>Subdomain</span>
                     <code>{ws.subdomain}.localhost:5173</code>
+                  </MetaLine>
+                  <MetaLine>
+                    <span>Plan</span>
+                    <code>{ws.plan}</code>
                   </MetaLine>
                   <MetaLine>
                     <span>Isolated Database</span>
@@ -553,7 +557,7 @@ export function WorkspaceHub() {
               type="text"
               value={customSubdomain}
               onChange={(e) => setCustomSubdomain(e.target.value)}
-              placeholder="unknown-corp"
+              placeholder="e.g. crestline or unknown-corp"
               aria-label="Test tenant subdomain"
             />
             <span>.localhost:5173</span>

@@ -4,8 +4,8 @@ const API_PORT = import.meta.env.VITE_API_PORT || '5000';
 /**
  * Resolves the tenant subdomain from window.location.host (or a supplied host string).
  * Examples:
- * - "company-a.localhost:5173" -> "company-a"
- * - "company-b.tenantos.com"   -> "company-b"
+ * - "crestline.localhost:5173" -> "crestline"
+ * - "verdant.tenantos.com"     -> "verdant"
  * - "localhost:5173"           -> null (root Control Plane Hub)
  * - "127.0.0.1:5173"           -> null
  */

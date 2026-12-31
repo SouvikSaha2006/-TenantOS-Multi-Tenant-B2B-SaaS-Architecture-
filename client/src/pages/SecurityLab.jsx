@@ -247,7 +247,7 @@ export function SecurityLab() {
 
   const otherSubdomain = useMemo(() => {
     const match = DEMO_WORKSPACES.find((w) => w.subdomain !== subdomain);
-    return match ? match.subdomain : 'company-b';
+    return match ? match.subdomain : subdomain === 'crestline' ? 'verdant' : 'crestline';
   }, [subdomain]);
 
   const countdown = getTokenCountdown(tokenPayload?.exp, nowMs);

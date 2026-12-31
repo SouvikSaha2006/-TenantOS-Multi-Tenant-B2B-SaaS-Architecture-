@@ -6,7 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { buildTenantUrl } from '../utils/subdomain';
 import { DEMO_ACCOUNTS, DEMO_PASSWORD, getRoleBadgeTone, getRoleLabel } from '../utils/permissions';
 import { TenantLogo } from '../components/TenantLogo';
-import { Badge } from '../components/Badge';
+import { Badge } from '../components/Badge';import { getApiErrorMessage } from '../services/api';
 import {
   IconArrowRight,
   IconDatabase,
@@ -333,7 +333,23 @@ export function Login() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError('');
+    setError('');const trimmedEmail = email.trim();
+    const trimmedName = name.trim();
+
+    if (mode === 'register' && trimmedName.length < 2) {
+      setError('Please enter your full name (at least 2 characters).');
+      return;
+    }
+
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setError('Please enter a valid work email address.');
+      return;
+    }
+
+    if (!password || password.length < 6) {
+      setError('Password must be at least 6 characters long.');
+      return;
+    }
     setSubmitting(true);
     try {
       if (mode === 'login') {
@@ -353,7 +369,7 @@ export function Login() {
       }
       navigate(location.state?.from || '/dashboard', { replace: true });
     } catch (err) {
-      setError(err?.message || 'Authentication failed. Please check your credentials.');
+      setError(getApiErrorMessage(err, 'Authentication failed. Please check your credentials.'));
     } finally {
       setSubmitting(false);
     }

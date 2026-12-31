@@ -37,6 +37,14 @@ npm run dev
 - `divya@verdantlabs.io` (`admin`)
 - `souvik@verdantlabs.io` (`viewer`)
 
+## Keyboard Shortcuts & Enterprise Features
+
+- **`Ctrl+K` / `Cmd+K`** — Open the global RBAC-filtered Command Palette to jump between pages, switch between `crestline` and `verdant`, open the Theme Preview Sandbox, or sign out.
+- **Security Lab (`/security-lab`)** — Live HTTP probes, Noisy-Neighbor Rate-Limit Burst Tester, and Security Event Feed.
+- **Roles & Access (`/roles`)** — Dynamic custom role CRUD (`/api/roles`) and persisted feature flag toggles.
+- **Billing (`/billing`)** — Live Week 4 metered usage console with inline SVG hourly traffic chart, quota bar, and Stripe sync/checkout triggers.
+- **Settings (`/settings`)** — White-label branding form plus instant local **Theme Preview Sandbox**.
+
 ## Production Build
 
 ```bash

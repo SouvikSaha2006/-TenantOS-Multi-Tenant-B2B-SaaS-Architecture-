@@ -7,6 +7,8 @@ import { formatUnixTimestamp, getTokenCountdown } from '../utils/jwt';
 import { DEMO_WORKSPACES } from '../utils/permissions';
 import { useToast } from '../components/Toast';
 import { Badge } from '../components/Badge';
+import { NoisyNeighborLab } from '../components/NoisyNeighborLab';
+import { SecurityEventFeed } from '../components/SecurityEventFeed';
 import {
   IconCopy,
   IconKey,
@@ -239,6 +241,9 @@ export function SecurityLab() {
   const [results, setResults] = useState({});
   const [activeResult, setActiveResult] = useState(null);
   const [nowMs, setNowMs] = useState(Date.now());
+  const [feedTick, setFeedTick] = useState(0);
+
+  const bumpFeed = () => setFeedTick((n) => n + 1);
 
   useEffect(() => {
     const id = setInterval(() => setNowMs(Date.now()), 1000);
@@ -294,6 +299,7 @@ export function SecurityLab() {
       const entry = { ...res, passed, verdict, probeId };
       setResults((prev) => ({ ...prev, [probeId]: entry }));
       setActiveResult(entry);
+      bumpFeed();
     } finally {
       setRunningId(null);
     }
@@ -489,6 +495,9 @@ export function SecurityLab() {
           </ClaimItem>
         </ClaimsGrid>
       </ClaimsCard>
+
+      <NoisyNeighborLab onProbeComplete={bumpFeed} />
+      <SecurityEventFeed refreshTrigger={feedTick} />
     </Page>
   );
 }

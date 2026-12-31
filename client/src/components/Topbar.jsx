@@ -5,7 +5,7 @@ import { useTenant } from '../context/TenantContext';
 import { buildTenantUrl } from '../utils/subdomain';
 import { DEMO_WORKSPACES } from '../utils/permissions';
 import { Badge } from './Badge';
-import { IconExternal, IconGlobe, IconMenu } from './Icons';
+import { IconCommand, IconExternal, IconGlobe, IconMenu, IconSearch } from './Icons';
 
 const Header = styled.header`
   position: sticky;
@@ -141,6 +141,45 @@ const ROUTE_META = {
   },
 };
 
+const SearchTrigger = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 11px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--brand-muted);
+  background: #f8fafc;
+  border: 1px solid var(--brand-border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.15s ease;
+
+  kbd {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: #ffffff;
+    border: 1px solid var(--brand-border);
+    color: var(--brand-text);
+  }
+
+  &:hover {
+    border-color: var(--brand-primary);
+    color: var(--brand-text);
+    background: var(--brand-primary-soft);
+  }
+
+  @media (max-width: 720px) {
+    span,
+    kbd {
+      display: none;
+    }
+  }
+`;
+
 export function Topbar({ onMenuClick }) {
   const { pathname } = useLocation();
   const { tenant, subdomain } = useTenant();
@@ -161,6 +200,19 @@ export function Topbar({ onMenuClick }) {
       </Left>
 
       <Right>
+        <SearchTrigger
+          type="button"
+          onClick={() => window.dispatchEvent(new CustomEvent('tenantos:open-palette'))}
+          title="Open Command Palette (Ctrl+K / Cmd+K)"
+          aria-label="Open command palette"
+        >
+          <IconSearch size={14} />
+          <span>Search</span>
+          <kbd style={{ display: 'inline-flex', alignItems: 'center', gap: 2 }}>
+            <IconCommand size={10} />K
+          </kbd>
+        </SearchTrigger>
+
         <Badge tone="success" dot pulse>
           Live API
         </Badge>

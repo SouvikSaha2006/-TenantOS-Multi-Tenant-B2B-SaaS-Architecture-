@@ -4,12 +4,15 @@ import styled from 'styled-components';
 import { useTenant } from '../context/TenantContext';
 import { useAuth } from '../context/AuthContext';
 import { listProjects } from '../services/projectService';
+import { fetchBillingUsage } from '../services/billingService';
 import { PERMISSIONS, getRoleBadgeTone, getRoleLabel } from '../utils/permissions';
 import { Badge } from '../components/Badge';
 import { ProtectedElement } from '../components/ProtectedElement';
+import { PoolTelemetryCard } from '../components/PoolTelemetryCard';
 import {
   IconActivity,
   IconArrowRight,
+  IconBarChart,
   IconCheck,
   IconDatabase,
   IconFolder,
@@ -435,12 +438,37 @@ const STATUS_TONE = {
   archived: 'neutral',
 };
 
+const TelemetryStrip = styled.div`
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 20px;
+`;
+
+const QuotaTrack = styled.div`
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+  margin: 12px 0 8px;
+`;
+
+const QuotaFill = styled.div`
+  height: 100%;
+  width: ${({ $pct }) => `${Math.max(0, Math.min(100, $pct))}%`};
+  border-radius: 999px;
+  background: ${({ $pct }) =>
+    $pct >= 100 ? '#ef4444' : $pct >= 80 ? '#f59e0b' : 'var(--brand-primary)'};
+  transition: width 0.35s ease;
+`;
+
 export function Dashboard() {
   const { tenant, subdomain } = useTenant();
   const { user, hasPermission } = useAuth();
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [billing, setBilling] = useState({ status: 'loading', data: null });
 
   useEffect(() => {
     let active = true;
@@ -457,6 +485,26 @@ export function Dashboard() {
       })
       .finally(() => {
         if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    fetchBillingUsage()
+      .then((data) => {
+        if (!active) return;
+        if (!data.available) {
+          setBilling({ status: 'unmounted', data: null });
+        } else {
+          setBilling({ status: 'live', data });
+        }
+      })
+      .catch(() => {
+        if (!active) return;
+        setBilling({ status: 'unmounted', data: null });
       });
     return () => {
       active = false;
@@ -661,6 +709,84 @@ export function Dashboard() {
           </Card>
         </SideStack>
       </Bento>
+
+      <TelemetryStrip>
+        <PoolTelemetryCard />
+
+        <Card>
+          <CardHead>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+              <IconBarChart size={18} style={{ color: 'var(--brand-primary)' }} />
+              <CardTitle>Metered API Quota</CardTitle>
+            </div>
+            <CardLink to="/billing">
+              Billing <IconArrowRight size={14} />
+            </CardLink>
+          </CardHead>
+
+          {billing.status === 'loading' ? (
+            <EmptyBox>Checking GET /api/billing/usage...</EmptyBox>
+          ) : billing.status === 'live' && billing.data ? (
+            <div>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'baseline',
+                  justifyContent: 'space-between',
+                  gap: 10,
+                  flexWrap: 'wrap',
+                }}
+              >
+                <span
+                  className="tabular-nums"
+                  style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--brand-text)' }}
+                >
+                  {billing.data.totalRequests.toLocaleString()} reqs
+                </span>
+                <Badge
+                  tone={
+                    billing.data.quotaPercent >= 100
+                      ? 'danger'
+                      : billing.data.quotaPercent >= billing.data.warningThreshold
+                        ? 'warning'
+                        : 'success'
+                  }
+                  mono
+                  size="sm"
+                  dot
+                >
+                  {billing.data.quotaPercent.toFixed(1)}%
+                </Badge>
+              </div>
+              <QuotaTrack>
+                <QuotaFill $pct={billing.data.quotaPercent} />
+              </QuotaTrack>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  fontSize: '0.78rem',
+                  color: 'var(--brand-muted)',
+                }}
+              >
+                <span>Plan: {billing.data.planName}</span>
+                <span>
+                  {billing.data.includedQuota > 0
+                    ? `${billing.data.includedQuota.toLocaleString()} included`
+                    : 'Unmetered'}
+                </span>
+              </div>
+            </div>
+          ) : (
+            <EmptyBox>
+              <strong>Week 4 Billing API pending</strong> (<code>GET /api/billing/usage</code> not
+              mounted yet). Open <CardLink to="/billing">Billing</CardLink> for the integration
+              checklist.
+            </EmptyBox>
+          )}
+        </Card>
+      </TelemetryStrip>
     </Page>
   );
 }

@@ -3,6 +3,7 @@ import { Outlet } from 'react-router-dom';
 import styled from 'styled-components';
 import { Sidebar } from '../components/Sidebar';
 import { Topbar } from '../components/Topbar';
+import { CommandPalette } from '../components/CommandPalette';
 
 const Shell = styled.div`
   min-height: 100vh;
@@ -46,6 +47,7 @@ export function DashboardLayout() {
           <Outlet />
         </Content>
       </MainColumn>
+      <CommandPalette />
     </Shell>
   );
 }

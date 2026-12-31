@@ -3,6 +3,7 @@ import styled from 'styled-components';
 import { fetchHealth } from '../services/tenantService';
 import { buildTenantUrl } from '../utils/subdomain';
 import { DEMO_WORKSPACES } from '../utils/permissions';
+import { PoolTelemetryCard } from '../components/PoolTelemetryCard';
 import {
   IconActivity,
   IconArrowRight,
@@ -583,6 +584,10 @@ export function WorkspaceHub() {
             );
           })}
         </CardsGrid>
+
+        <div style={{ marginBottom: 28 }}>
+          <PoolTelemetryCard variant="dark" compact />
+        </div>
 
         <TesterCard onSubmit={handleTestSubdomain}>
           <TesterLabel>

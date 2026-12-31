@@ -4,6 +4,7 @@ import { useTenant } from '../context/TenantContext';
 import { fetchAuditLogs, updateTenantBranding } from '../services/rbacService';
 import { useToast } from '../components/Toast';
 import { Badge } from '../components/Badge';
+import { ThemeSandboxCard } from '../components/ThemeSandboxCard';
 import { IconPalette, IconRefresh, IconShield } from '../components/Icons';
 
 const Page = styled.div`
@@ -221,6 +222,8 @@ export function Settings() {
           </div>
         </FormGrid>
       </Card>
+
+      <ThemeSandboxCard />
 
       <Card>
         <CardHead>

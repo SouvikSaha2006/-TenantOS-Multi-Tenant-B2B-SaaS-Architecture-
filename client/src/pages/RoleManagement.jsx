@@ -1,6 +1,15 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import styled from 'styled-components';
 import { fetchRbacUsers, updateRbacUserRole } from '../services/rbacService';
+import {
+  createRole,
+  deleteRole,
+  fetchPermissionCatalog,
+  fetchRoles,
+  updateRole,
+  updateUserFeatureFlags,
+} from '../services/rolesService';
+import { useAuth } from '../context/AuthContext';
 import {
   AVAILABLE_ROLES,
   PERMISSIONS,
@@ -11,7 +20,17 @@ import {
 import { useToast } from '../components/Toast';
 import { Badge } from '../components/Badge';
 import { FeatureToggle } from '../components/FeatureToggle';
-import { IconCheck, IconLock, IconRefresh, IconUsers } from '../components/Icons';
+import { RoleEditorModal } from '../components/RoleEditorModal';
+import {
+  IconCheck,
+  IconEdit,
+  IconLock,
+  IconPlus,
+  IconRefresh,
+  IconShield,
+  IconTrash,
+  IconUsers,
+} from '../components/Icons';
 
 const Page = styled.div`
   display: flex;
@@ -105,10 +124,33 @@ const FlagCard = styled.div`
 const PERM_KEYS = Object.values(PERMISSIONS);
 
 export function RoleManagement() {
+  const { user, hasPermission } = useAuth();
   const toast = useToast();
   const [users, setUsers] = useState([]);
   const [adapterStatus, setAdapterStatus] = useState('loading'); // loading | live | unmounted | error
-  const [flags, setFlags] = useState({ betaDashboard: false, billingAccess: false });
+  const [flags, setFlags] = useState({
+    betaDashboard: Boolean(user?.featureFlags?.betaDashboard),
+    billingAccess: Boolean(user?.featureFlags?.billingAccess),
+  });
+  const [savingFlag, setSavingFlag] = useState(null);
+
+  const [rolesStatus, setRolesStatus] = useState('loading'); // loading | live | unmounted | error
+  const [roles, setRoles] = useState([]);
+  const [catalog, setCatalog] = useState({
+    resources: ['projects', 'roles', 'billing', 'settings', 'users'],
+    actions: ['read', 'create', 'update', 'delete'],
+    wildcard: '*:*',
+    featureFlags: ['betaDashboard', 'billingAccess'],
+  });
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingRole, setEditingRole] = useState(null);
+
+  useEffect(() => {
+    setFlags({
+      betaDashboard: Boolean(user?.featureFlags?.betaDashboard),
+      billingAccess: Boolean(user?.featureFlags?.billingAccess),
+    });
+  }, [user?.featureFlags?.betaDashboard, user?.featureFlags?.billingAccess]);
 
   const loadDirectory = async () => {
     setAdapterStatus('loading');
@@ -125,9 +167,93 @@ export function RoleManagement() {
     }
   };
 
+  const loadDynamicRoles = useCallback(async () => {
+    setRolesStatus('loading');
+    try {
+      const [rolesList, permCatalog] = await Promise.all([
+        fetchRoles(),
+        fetchPermissionCatalog().catch(() => null),
+      ]);
+      setRoles(rolesList);
+      if (permCatalog) setCatalog(permCatalog);
+      setRolesStatus('live');
+    } catch (err) {
+      if (err?.status === 404 || err?.status === 501) {
+        setRolesStatus('unmounted');
+      } else {
+        setRolesStatus('error');
+      }
+    }
+  }, []);
+
   useEffect(() => {
     loadDirectory();
-  }, []);
+    loadDynamicRoles();
+  }, [loadDynamicRoles]);
+
+  const handleSaveRole = async (payload) => {
+    if (editingRole) {
+      const id = editingRole.id || editingRole._id;
+      await updateRole(id, payload);
+      toast.success(`Updated role "${payload.name}".`);
+    } else {
+      await createRole(payload);
+      toast.success(`Created custom role "${payload.name}".`);
+    }
+    await loadDynamicRoles();
+  };
+
+  const handleDeleteRole = async (role) => {
+    const id = role.id || role._id;
+    if (role.isSystem) {
+      toast.error('System roles cannot be deleted.');
+      return;
+    }
+    if (Number(role.assignedUsersCount || 0) > 0) {
+      toast.error(`Cannot delete "${role.name}" while ${role.assignedUsersCount} user(s) are assigned.`);
+      return;
+    }
+    try {
+      await deleteRole(id);
+      toast.success(`Deleted role "${role.name}".`);
+      await loadDynamicRoles();
+    } catch (err) {
+      toast.error(err?.message || 'Unable to delete role.');
+    }
+  };
+
+  const activeUserId = user?.id || user?._id || null;
+  const canToggleFeatures = hasPermission(PERMISSIONS.TOGGLE_FEATURES);
+
+  const handleFlagToggle = async (flagKey, nextValue) => {
+    const prevValue = flags[flagKey];
+    setFlags((prev) => ({ ...prev, [flagKey]: nextValue }));
+
+    if (!activeUserId) {
+      toast.info('Preview updated locally (no active user ID).');
+      return;
+    }
+    if (!canToggleFeatures) {
+      setFlags((prev) => ({ ...prev, [flagKey]: prevValue }));
+      toast.error('Your role does not have toggle_features permission (HTTP 403).');
+      return;
+    }
+
+    setSavingFlag(flagKey);
+    try {
+      await updateUserFeatureFlags(activeUserId, { [flagKey]: nextValue });
+      toast.success(`Persisted ${flagKey} = ${nextValue ? 'ON' : 'OFF'}.`);
+    } catch (err) {
+      setFlags((prev) => ({ ...prev, [flagKey]: prevValue }));
+      if (err?.status === 404 || err?.status === 501) {
+        toast.warning('PATCH /api/roles/users/:id/flags is not mounted on this server.');
+      } else {
+        toast.error(err?.message || `Failed to update ${flagKey}.`);
+      }
+    } finally {
+      setSavingFlag(null);
+    }
+  };
 
   const handleRoleChange = async (userId, nextRole) => {
     try {
@@ -292,15 +418,147 @@ export function RoleManagement() {
 
       <Card>
         <CardHead>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <IconShield size={18} style={{ color: 'var(--brand-primary)' }} />
+            <div>
+              <Title>Live Dynamic Roles (<code>/api/roles</code>)</Title>
+              <Sub>
+                Create, edit, and delete custom roles backed by MongoDB and{' '}
+                <code>GET /api/roles/permissions</code>.
+              </Sub>
+            </div>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={loadDynamicRoles}>
+              <IconRefresh size={14} /> Refresh
+            </button>
+            {rolesStatus === 'live' && (
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={() => {
+                  setEditingRole(null);
+                  setModalOpen(true);
+                }}
+              >
+                <IconPlus size={14} /> Create Custom Role
+              </button>
+            )}
+          </div>
+        </CardHead>
+
+        {rolesStatus === 'loading' && (
+          <InfoBanner>Loading dynamic roles from /api/roles...</InfoBanner>
+        )}
+
+        {rolesStatus === 'unmounted' && (
+          <InfoBanner>
+            <strong>Dynamic roles route not mounted on this server (HTTP 404).</strong> Once{' '}
+            <code>/api/roles</code> is available, system and custom roles will appear here with full
+            CRUD controls.
+          </InfoBanner>
+        )}
+
+        {rolesStatus === 'error' && (
+          <InfoBanner>
+            Could not load <code>/api/roles</code>. Verify your role has <code>manage_roles</code>{' '}
+            access or check backend logs.
+          </InfoBanner>
+        )}
+
+        {rolesStatus === 'live' && (
+          <div className="table-scroll">
+            <Table>
+              <thead>
+                <tr>
+                  <th>Role Name</th>
+                  <th>Slug</th>
+                  <th>Type</th>
+                  <th>Assigned Users</th>
+                  <th style={{ textAlign: 'right' }}>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {roles.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} style={{ textAlign: 'center', color: 'var(--brand-muted)' }}>
+                      No roles returned from /api/roles.
+                    </td>
+                  </tr>
+                ) : (
+                  roles.map((r) => {
+                    const id = r.id || r._id;
+                    const assigned = Number(r.assignedUsersCount || 0);
+                    return (
+                      <tr key={id || r.slug}>
+                        <td>
+                          <div style={{ fontWeight: 600 }}>{r.name}</div>
+                          {r.description && (
+                            <div style={{ fontSize: '0.74rem', color: 'var(--brand-muted)' }}>
+                              {r.description}
+                            </div>
+                          )}
+                        </td>
+                        <td className="mono" style={{ fontSize: '0.76rem' }}>
+                          {r.slug}
+                        </td>
+                        <td>
+                          <Badge tone={r.isSystem ? 'info' : 'brand'} size="sm">
+                            {r.isSystem ? 'System' : 'Custom'}
+                          </Badge>
+                        </td>
+                        <td className="tabular-nums">{assigned}</td>
+                        <td style={{ textAlign: 'right' }}>
+                          <div style={{ display: 'inline-flex', gap: 6 }}>
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-sm"
+                              onClick={() => {
+                                setEditingRole(r);
+                                setModalOpen(true);
+                              }}
+                              title="Edit role"
+                            >
+                              <IconEdit size={13} /> Edit
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-sm"
+                              onClick={() => handleDeleteRole(r)}
+                              disabled={Boolean(r.isSystem) || assigned > 0}
+                              title={
+                                r.isSystem
+                                  ? 'System roles cannot be deleted'
+                                  : assigned > 0
+                                    ? 'Reassign users before deleting'
+                                    : 'Delete custom role'
+                              }
+                            >
+                              <IconTrash size={13} /> Delete
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </Table>
+          </div>
+        )}
+      </Card>
+
+      <Card>
+        <CardHead>
           <div>
             <Title>Feature Flags Slot</Title>
             <Sub>
-              Local preview of the compatible <code>FeatureToggle</code> component ready for Week 3
-              tenant feature-flag persistence.
+              Persists live via <code>PATCH /api/roles/users/:id/flags</code> when your role holds{' '}
+              <code>toggle_features</code>.
             </Sub>
           </div>
-          <Badge tone="neutral" size="sm">
-            Local Preview
+          <Badge tone={canToggleFeatures && activeUserId ? 'success' : 'neutral'} size="sm" dot>
+            {canToggleFeatures && activeUserId ? 'Live Persistence' : 'Read-Only / Preview'}
           </Badge>
         </CardHead>
 
@@ -308,8 +566,9 @@ export function RoleManagement() {
           <FlagCard>
             <FeatureToggle
               checked={flags.betaDashboard}
-              onChange={(val) => setFlags((prev) => ({ ...prev, betaDashboard: val }))}
+              onChange={(val) => handleFlagToggle('betaDashboard', val)}
               label="betaDashboard"
+              disabled={savingFlag === 'betaDashboard'}
             />
             <span style={{ fontSize: '0.78rem', color: 'var(--brand-muted)' }}>
               Enables upcoming analytics widgets once persisted via tenant settings API.
@@ -318,8 +577,9 @@ export function RoleManagement() {
           <FlagCard>
             <FeatureToggle
               checked={flags.billingAccess}
-              onChange={(val) => setFlags((prev) => ({ ...prev, billingAccess: val }))}
+              onChange={(val) => handleFlagToggle('billingAccess', val)}
               label="billingAccess"
+              disabled={savingFlag === 'billingAccess'}
             />
             <span style={{ fontSize: '0.78rem', color: 'var(--brand-muted)' }}>
               Controls visibility of Week 4 Stripe metered billing controls for workspace admins.
@@ -327,6 +587,17 @@ export function RoleManagement() {
           </FlagCard>
         </FlagGrid>
       </Card>
+
+      <RoleEditorModal
+        isOpen={modalOpen}
+        onClose={() => {
+          setModalOpen(false);
+          setEditingRole(null);
+        }}
+        onSave={handleSaveRole}
+        role={editingRole}
+        catalog={catalog}
+      />
     </Page>
   );
 }

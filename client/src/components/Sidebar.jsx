@@ -260,14 +260,12 @@ export function Sidebar({ isOpen, onClose }) {
       label: 'Roles & Access',
       icon: IconUsers,
       permission: PERMISSIONS.MANAGE_ROLES,
-      tag: 'W3',
     },
     {
       to: '/billing',
       label: 'Billing',
       icon: IconCreditCard,
       permission: PERMISSIONS.EDIT_BILLING,
-      tag: 'W4',
     },
     {
       to: '/settings',

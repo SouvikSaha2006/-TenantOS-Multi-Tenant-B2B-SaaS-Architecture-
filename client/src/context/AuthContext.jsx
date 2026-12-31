@@ -101,6 +101,10 @@ export function AuthProvider({ children }) {
     (permission) => {
       if (!permission) return true;
       if (!user) return false;
+      if (String(user.role || '').trim().toLowerCase() === 'owner') return true;
+      if (Array.isArray(user.permissions) && user.permissions.length > 0) {
+        return user.permissions.includes('*:*') || user.permissions.includes(permission);
+      }
       return roleHasPermission(user.role, permission);
     },
     [user]

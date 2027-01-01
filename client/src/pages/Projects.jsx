@@ -6,6 +6,7 @@ import {
   listProjects,
   updateProject,
 } from '../services/projectService';
+import { getApiErrorMessage } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { PERMISSIONS, getRoleLabel } from '../utils/permissions';
 import { useToast } from '../components/Toast';
@@ -273,7 +274,7 @@ export function Projects() {
       const res = await listProjects({ status: statusFilter });
       setProjects(res.items);
     } catch (err) {
-      toast.error(err?.message || 'Failed to fetch projects.');
+      toast.error(getApiErrorMessage(err, 'Failed to fetch projects.'));
     } finally {
       setLoading(false);
     }
@@ -318,7 +319,7 @@ export function Projects() {
       setEditingProject(null);
       await loadProjects();
     } catch (err) {
-      toast.error(err?.message || 'Failed to save project.');
+      toast.error(getApiErrorMessage(err, 'Failed to save project.'));
       throw err;
     } finally {
       setSaving(false);
@@ -337,7 +338,7 @@ export function Projects() {
       setConfirmDeleteId(null);
       await loadProjects();
     } catch (err) {
-      toast.error(err?.message || 'Delete blocked by RBAC or server error.');
+      toast.error(getApiErrorMessage(err, 'Delete blocked by RBAC or server error.'));
     }
   };
 

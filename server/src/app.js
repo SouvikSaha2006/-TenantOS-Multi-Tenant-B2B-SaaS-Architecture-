@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
+import { usageTracker } from './middleware/usageTracker.middleware.js';
 import tenantRoutes from './routes/tenant.routes.js';
 import authRoutes from './routes/auth.routes.js';
 import projectRoutes from './routes/project.routes.js';
@@ -14,6 +15,7 @@ app.use(helmet());
 app.use(cors({ origin: true, credentials: true }));
 app.use(express.json());
 app.use(morgan('dev'));
+app.use(usageTracker);
 
 // Health check
 app.get('/api/health', (req, res) => {

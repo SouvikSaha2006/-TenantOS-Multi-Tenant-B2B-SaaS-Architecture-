@@ -1,15 +1,19 @@
 import { Router } from 'express';
-import { tenantResolver } from '../middleware/tenantResolver.js';
+import {
+  getTenantConfig,
+  createOnboardTenantHandler,
+  createSetTenantStatusHandler,
+} from '../controllers/tenant.controller.js';
 
-const router = Router();
+export const buildTenantRoutes = ({ TenantModel, tenantResolver } = {}) => {
+  const router = Router();
 
-// GET /api/tenant/context
-// Resolves the current tenant from the wildcard subdomain and returns public config
-router.get('/context', tenantResolver, (req, res) => {
-    res.status(200).json({
-        success: true,
-        data: req.tenant,
-    });
-});
+  router.post('/onboard', createOnboardTenantHandler(TenantModel));
 
-export default router;
+  const tenantGuards = tenantResolver ? [tenantResolver] : [];
+
+  router.get('/config', ...tenantGuards, getTenantConfig);
+  router.patch('/status', ...tenantGuards, createSetTenantStatusHandler(TenantModel));
+
+  return router;
+};
